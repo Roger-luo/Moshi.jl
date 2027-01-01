@@ -18,6 +18,16 @@ end
     Some(T)
 end
 
+@data Term{T<:Real} begin
+    Leaf(T)
+    Node(Term{T})
+end
+
+@data Sized{N} begin
+    Nil()
+    Tup(NTuple{N,Int})
+end
+
 @data Bit begin
     Zero()
     One()
@@ -339,6 +349,23 @@ end
         Grid.Mono(b && if b == ZERO
         end) => 0
         Grid.Mono(_) => 1
+        _ => 2
+    end))
+end
+
+@testset "parameters that reject `Any`" begin
+    @test_logs expand(:(@match Sized.Nil() begin
+        Sized.Tup(_) => 0
+        _ => 1
+    end))
+    @test_logs expand(:(@match Term.Leaf(1) begin
+        Term.Node(Term.Leaf(_)) => 0
+        Term.Node(_) => 1
+        Term.Leaf(_) => 2
+    end))
+    @test_logs (:warn, r"unreachable match arm") expand(:(@match Term.Leaf(1) begin
+        Term.Node(_) => 0
+        Term.Node(Term.Leaf(_)) => 1
         _ => 2
     end))
 end

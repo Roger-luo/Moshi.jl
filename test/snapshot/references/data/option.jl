@@ -184,15 +184,13 @@ Base.@assume_effects :foldable function Data.variant_fieldtypes(::(Type){None{T}
         return ()
     end
 Base.@assume_effects :foldable function Data.variant_fieldtypes(::(Type){None})
-        T = Any
         return ()
     end
 Base.@assume_effects :foldable function Data.variant_fieldtypes(::(Type){Some{T}}) where T
         return (T,)
     end
 Base.@assume_effects :foldable function Data.variant_fieldtypes(::(Type){Some})
-        T = Any
-        return (T,)
+        return (T where T,)
     end
 Base.@inline function Data.variant_fieldnames(::(Type){<:None})
         return ()

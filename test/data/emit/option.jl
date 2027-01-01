@@ -71,3 +71,22 @@ end
     @test variant_getfield(x, Two.One{String}, 1) == "a"
     @test_throws ErrorException variant_getfield(x, Two.One{Int}, 1)
 end
+
+@data Limits{T<:Real,S} begin
+    Bounded(T)
+    Free(S)
+    Nested(Limits{T,S})
+end
+
+@data Sized{N} begin
+    Nil()
+    Tup(NTuple{N,Int})
+end
+
+@testset "field types of a variant with open type parameters" begin
+    @test variant_fieldtypes(Limits.Bounded) == (Real,)
+    @test variant_fieldtypes(Limits.Free) == (Any,)
+    @test variant_fieldtypes(Limits.Nested) == (Limits.Type{T,S} where {T<:Real,S},)
+    @test variant_fieldtypes(Sized.Tup) == (NTuple{N,Int} where {N},)
+    @test variant_fieldtypes(Limits.Bounded{Int,String}) == (Int,)
+end
