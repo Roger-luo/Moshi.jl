@@ -4,11 +4,13 @@ using Markdown
 using Moshi.Data
 using Moshi.Match
 using Moshi.Derive
+using Moshi.Results
 
 const MODULES = [
     ("Moshi.Data", Data),
     ("Moshi.Match", Match),
     ("Moshi.Derive", Derive),
+    ("Moshi.Results", Results),
 ]
 
 function render_docstr(docstr::Base.Docs.DocStr)

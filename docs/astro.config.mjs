@@ -62,6 +62,7 @@ export default defineConfig({
 						{ slug: 'start/algebra-data-type' },
 						{ slug: 'start/match' },
 						{ slug: 'start/derive' },
+						{ slug: 'start/results' },
 					],
 				},
 				{
@@ -70,6 +71,7 @@ export default defineConfig({
 						{ slug: 'api/data' },
 						{ slug: 'api/match' },
 						{ slug: 'api/derive' },
+						{ slug: 'api/results' },
 					],
 				},
 				{

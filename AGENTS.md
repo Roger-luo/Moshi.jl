@@ -9,6 +9,8 @@ Moshi is a Julia package providing three core features:
 - **`@match`** — type-stable pattern matching
 - **`@derive`** — Rust-inspired trait derivation (`Hash`, `Eq`, `Show`)
 
+It also provides `Result` and `Option` types in `Moshi.Results`.
+
 ## Build & Test Commands
 
 ```bash
@@ -38,7 +40,7 @@ julia --project -e 'using Pkg; Pkg.test()'                # 2. Test
 
 ## Architecture
 
-`src/Moshi.jl` is a thin wrapper that includes three sub-modules: `Data`, `Derive`, and `Match`. The modules depend on each other — `Match` uses `Data` and `Derive`.
+`src/Moshi.jl` is a thin wrapper that includes four sub-modules: `Data`, `Derive`, `Match`, and `Results`. The modules depend on each other — `Match` uses `Data` and `Derive`, and `Results` uses all three.
 
 ### Data (`src/data/`)
 
@@ -70,6 +72,10 @@ The `@data` macro pipeline has three stages:
 ### Derive (`src/derive/`)
 
 `@derive TypeName[Trait1, Trait2]` evaluates the type at macro-expansion time and generates trait method implementations. Supported traits: `Hash`, `Eq`, `Show`. Each trait lives in its own file (`hash.jl`, `eq.jl`, `show.jl`).
+
+### Results (`src/results/`)
+
+`types.jl` defines the `Result` and `Option` ADTs with `@data`. An unknown type parameter is `Union{}`, and `convert` replaces it at a return type annotation. `unwrap.jl` defines the functions that read them, and the `@?` macro.
 
 ### Key Dependencies
 
