@@ -124,7 +124,7 @@ end
 function Data.data_type_name(value::(Type){<:Variant})
     return :Option
 end
-Base.@constprop :aggressive function Data.isa_variant(value::Type, variant::(Type){None})
+Base.@constprop :aggressive function Data.isa_variant(value::Type{T}, variant::(Type){None}) where T
         data = Base.getfield(value, :data)
         return data isa var"##Storage#None"
     end
@@ -139,7 +139,7 @@ Base.@constprop :aggressive function Data.isa_variant(value::Type{T}, variant::(
         data = Base.getfield(value, :data)
         return data isa var"##Storage#None" && None{T} <: variant
     end
-Base.@constprop :aggressive function Data.isa_variant(value::Type, variant::(Type){Some})
+Base.@constprop :aggressive function Data.isa_variant(value::Type{T}, variant::(Type){Some}) where T
         data = Base.getfield(value, :data)
         return data isa var"##Storage#Some"
     end
@@ -184,15 +184,13 @@ Base.@assume_effects :foldable function Data.variant_fieldtypes(::(Type){None{T}
         return ()
     end
 Base.@assume_effects :foldable function Data.variant_fieldtypes(::(Type){None})
-        T = Any
         return ()
     end
 Base.@assume_effects :foldable function Data.variant_fieldtypes(::(Type){Some{T}}) where T
         return (T,)
     end
 Base.@assume_effects :foldable function Data.variant_fieldtypes(::(Type){Some})
-        T = Any
-        return (T,)
+        return (T where T,)
     end
 Base.@inline function Data.variant_fieldnames(::(Type){<:None})
         return ()

@@ -133,10 +133,10 @@ end
         others = [gensym(param) for param in info.params]
         return expr_map(info.storages) do storage::StorageInfo
             return quote
-                # just checking the tag value
+                # just checking the tag value; the bounds keep it more specific than the partial method below
                 $Base.@constprop :aggressive function $Data.isa_variant(
-                    value::Type, variant::$Type{$(storage.parent.name)}
-                )
+                    value::$(info.type_head), variant::$Type{$(storage.parent.name)}
+                ) where {$(info.whereparams...)}
                     data = $Base.getfield(value, :data)
                     return data isa $(storage.name)
                 end
@@ -265,9 +265,9 @@ function emit_variant_fieldtypes_each_storage(info::EmitInfo, storage::StorageIn
             end
         end
     else
-        # assign type params to Any
-        assign_any = expr_map(info.params) do param
-            return :($param = Any)
+        # each field type over every valid parameter: `T` reads as its upper bound
+        open_types = map(storage.annotations) do annotation
+            return :($annotation where {$(info.whereparams...)})
         end
 
         return quote
@@ -280,8 +280,7 @@ function emit_variant_fieldtypes_each_storage(info::EmitInfo, storage::StorageIn
             $Base.@assume_effects :foldable function $Data.variant_fieldtypes(
                 ::$Type{$(storage.parent.name)}
             )
-                $assign_any
-                return $(xtuple(storage.annotations...))
+                return $(xtuple(open_types...))
             end # no-params
         end
     end
