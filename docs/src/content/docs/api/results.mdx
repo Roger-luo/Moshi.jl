@@ -7,4 +7,11 @@ import ApiDoc from '@components/ApiDoc.astro';
 
 The `Moshi.Results` module provides the `Result` and `Option` types, and functions to read them. See [Result and Option Types](/start/results) for a guide.
 
+| Type | Variants | Purpose |
+|------|----------|---------|
+| `Result.Type{T,E}` | `Result.Ok(::T)`, `Result.Err(::E)` | The return type of a function that can fail. |
+| `Option.Type{T}` | `Option.Some(::T)`, `Option.None()` | An optional value. |
+
+`Ok` and `Err` are the same as `Result.Ok` and `Result.Err`.
+
 <ApiDoc module="Moshi.Results" />

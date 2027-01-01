@@ -3,13 +3,13 @@ title: Result and Option Types
 description: Return expected failures as values with Moshi.Results.
 ---
 
-Some failures are expected, such as bad user input. Return these failures as values, and the
-return type tells the caller about them. Keep exceptions for bugs.
+Some failures are expected, such as bad user input. Return these failures as values. The return
+type then tells the caller about them. Keep exceptions for bugs.
 
 `Moshi.Results` provides two types for this, as Rust does:
 
-- `Result.Type{T,E}` is `Result.Ok(value)` or `Result.Err(err)`.
-- `Option.Type{T}` is `Option.Some(value)` or `Option.None()`.
+- `Result.Type{T,E}` is `Result.Ok(success)` or `Result.Err(err)`.
+- `Option.Type{T}` is `Option.Some(content)` or `Option.None()`.
 
 Both are ordinary [`@data`](/start/algebra-data-type) types.
 
@@ -19,7 +19,7 @@ Both are ordinary [`@data`](/start/algebra-data-type) types.
 using Moshi.Match: @match
 using Moshi.Results: Result, Option, is_error, unwrap, unwrap_error, unwrap_or, @?
 
-function reciprocal(x::Int)::Result.Type{Float64,String}
+function reciprocal(x::Integer)::Result.Type{Float64,String}
     iszero(x) && return Result.Err("division by zero")
     return Result.Ok(1 / x)
 end
@@ -33,8 +33,8 @@ julia> reciprocal(0)
 Result.Err{Float64, String}("division by zero")
 ```
 
-Always annotate the return type. `Result.Ok(0.25)` does not know the error type, so its type is
-`Result.Type{Float64,Union{}}`. Julia converts it to the annotated type.
+Always annotate the return type. Julia converts the result to that type. Before the conversion,
+`Result.Ok(0.25)` has the type `Result.Type{Float64,Union{}}`.
 
 ## Read a Result
 
@@ -42,7 +42,7 @@ Use `@match` to handle both variants:
 
 ```julia
 describe(x) = @match reciprocal(x) begin
-    Result.Ok(value) => "got $value"
+    Result.Ok(inverse) => "got $inverse"
     Result.Err(err) => "failed: $err"
 end
 ```
@@ -54,7 +54,7 @@ function sum_valid(xs)
     total = 0.0
     for x in xs
         total += @match reciprocal(x) begin
-            Result.Ok(value) => value
+            Result.Ok(inverse) => inverse
             Result.Err(_) => continue
         end
     end
@@ -85,7 +85,7 @@ ERROR: UnwrapError: expected a value (got `Result.Err{Float64, String}("division
 `@?` returns the value, or returns the failure from the enclosing function:
 
 ```julia
-function sum_reciprocals(x::Int, y::Int)::Result.Type{Float64,String}
+function sum_reciprocals(x::Integer, y::Integer)::Result.Type{Float64,String}
     return Result.Ok(@?(reciprocal(x)) + @?(reciprocal(y)))
 end
 ```
@@ -98,7 +98,18 @@ julia> sum_reciprocals(1, 0)
 Result.Err{Float64, String}("division by zero")
 ```
 
-In a closure or a `do` block, `@?` returns from that closure.
+In a closure or a `do` block, `@?` returns from that closure. `foreach` then discards the failure.
+Use a `for` loop to return from the outer function:
+
+```julia
+function sum_all(xs)::Result.Type{Float64,String}
+    total = 0.0
+    for x in xs
+        total += @? reciprocal(x)
+    end
+    return Result.Ok(total)
+end
+```
 
 ## Compare results
 
@@ -125,8 +136,8 @@ differ:
 
 These behaviors differ:
 
-- `Option` is a separate type. `@?` cannot turn a `Result.Err` into an `Option.None`.
-- `unwrap_or_else(f, x)` calls `f()` for `Option.None()`, and `unwrap_error` does not accept an
-  `Option`.
+- `Option` is a separate type. Use `@match` to change a `Result.Err` into an `Option.None`.
+- `unwrap_or_else(f, x)` calls `f()` for `Option.None()`.
+- `unwrap_error` accepts only a `Result`.
 - The contents convert to the annotated types. A function annotated with
   `Result.Type{Float64,String}` can return `Result.Ok(1)`.

@@ -75,7 +75,7 @@ The `@data` macro pipeline has three stages:
 
 ### Results (`src/results/`)
 
-`types.jl` defines the `Result` and `Option` ADTs with `@data`. An unknown type parameter is `Union{}`, and `convert` replaces it at a return type annotation. `unwrap.jl` defines the functions that read them, and the `@?` macro.
+`types.jl` defines the `Result` and `Option` ADTs with `@data`. An unknown type parameter is `Union{}`. `convert` replaces it at a return type annotation. `unwrap.jl` defines the functions that read them, and the `@?` macro.
 
 ### Key Dependencies
 
