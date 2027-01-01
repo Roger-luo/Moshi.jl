@@ -42,6 +42,16 @@ end
     Count(Int)
 end
 
+@data Switch begin
+    Lit(Bool)
+    Off()
+end
+
+@data Slot begin
+    Fill(Union{Nothing,Bit.Type})
+    Mixed(Union{Bit.Type,Five.Type})
+end
+
 @data Holder begin
     Hold(Any)
 end
@@ -650,6 +660,76 @@ end
         end => 0
         Grid.Mono(_) => 1
         _ => 2
+    end))
+end
+
+@testset "`true` and `false` cover a `Bool` field" begin
+    @test_logs expand(:(@match Switch.Off() begin
+        Switch.Lit(true) => 1
+        Switch.Lit(false) => 2
+        Switch.Off() => 3
+    end))
+    @test_logs expand(:(@match Switch.Off() begin
+        Switch.Lit(true) || Switch.Lit(false) || Switch.Off() => 1
+    end))
+    # the hint names the missing `Bool`
+    @test fails(
+        r"no arm matches `Switch\.Lit\(false\)`;",
+        :(@match Switch.Off() begin
+            Switch.Lit(true) => 1
+            Switch.Off() => 3
+        end),
+    )
+    @test fails(
+        r"no arm matches `Switch\.Lit\(true\)`;",
+        :(@match Switch.Off() begin
+            Switch.Lit(false) => 1
+            Switch.Off() => 3
+        end),
+    )
+    @test_logs (:warn, r"unreachable match arm") expand(
+        :(@match Switch.Off() begin
+            Switch.Lit(true) => 1
+            Switch.Lit(false) => 2
+            Switch.Lit(_) => 3
+            Switch.Off() => 4
+        end)
+    )
+    # the open parameter of `Opt` may be `Bool`
+    @test_logs expand(:(@match Opt.None() begin
+        Opt.Some(true) => 1
+        Opt.Some(false) => 2
+        Opt.None() => 3
+    end))
+end
+
+@testset "leftover values of a `Union` field" begin
+    @test fails(
+        r"no arm matches `Slot\.Fill\(_\)`;",
+        :(@match Slot.Fill(nothing) begin
+            Slot.Fill(Bit.Zero()) => 0
+            Slot.Fill(Bit.One()) => 1
+            Slot.Mixed(_) => 2
+        end),
+    )
+    @test_logs expand(:(@match Slot.Fill(nothing) begin
+        Slot.Fill(_::Nothing) => 0
+        Slot.Fill(Bit.Zero()) => 1
+        Slot.Fill(Bit.One()) => 2
+        Slot.Mixed(_) => 3
+    end))
+    @test fails(
+        r"no arm matches `Slot\.Mixed\(Five\.V5\(\)\)`;",
+        :(@match Slot.Fill(nothing) begin
+            Slot.Mixed(Bit.Zero() || Bit.One()) => 0
+            Slot.Mixed(Five.V1() || Five.V2() || Five.V3() || Five.V4()) => 1
+            Slot.Fill(_) => 2
+        end),
+    )
+    @test_logs expand(:(@match Slot.Fill(nothing) begin
+        Slot.Mixed(Bit.Zero() || Bit.One()) => 0
+        Slot.Mixed(Five.V1() || Five.V2() || Five.V3() || Five.V4() || Five.V5()) => 1
+        Slot.Fill(_) => 2
     end))
 end
 

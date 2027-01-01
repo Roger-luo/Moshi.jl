@@ -66,7 +66,7 @@ function minus(budget::Budget, left::Ctor, right::Ctor)::Space
     return alt(budget, terms)
 end
 minus(budget::Budget, left::Wild, right::Lit)::Space =
-    Wild(left.type, left.excluded, union(left.literals, [right]))
+    wild(left.type, left.excluded, union(left.literals, [right]))
 minus(budget::Budget, left::Union{Ctor,Lit}, right::Lit)::Space =
     left == right ? NO_VALUE : left
 minus(budget::Budget, left::Lit, right::Ctor)::Space = left

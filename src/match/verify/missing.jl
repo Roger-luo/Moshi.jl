@@ -1,8 +1,13 @@
 """
-Up to `limit` patterns, each matching only values in `space`. If a position in `space`
-excludes variants, its examples are the other variants of their `@data` type. If the
-excluded variants come from several types, the position has no examples. A position that
-excludes only literals shows as `_`, which also covers those literals.
+Up to `limit` patterns, each matching only values in `space`. A position that excludes
+variants shows the other variants of their `@data` types. A position that excludes only
+literals shows as `_`, which also covers those literals; a `Bool` position that excludes one
+literal shows as the other.
+
+A field of an open type parameter reads as the bound of the parameter, often `Any`. When the
+excluded values cover one whole type, or come from several types, such a position has no
+examples, since the parameter may be that type. A `Union` field names its types, so its
+leftover values show as `_`.
 """
 function examples(space::Alt, limit::Int)::Vector{Space}
     found = Space[]
@@ -19,10 +24,16 @@ function examples(space::Ctor, limit::Int)::Vector{Space}
 end
 examples(space::Lit, limit::Int)::Vector{Space} = Space[space]
 function examples(space::Wild, limit::Int)::Vector{Space}
-    isempty(space.excluded) && return Space[ANY]
+    flags = open_flags(space.literals)
+    space.type === Bool && length(flags) == 1 && return Space[only(flags)]
     adts = unique(Type[adt(variant) for variant in space.excluded])
-    length(adts) == 1 || return Space[]
-    variants = [variant for variant in Data.variants(only(adts)) if admits(space, variant)]
+    covered = isempty(flags) ? Type[adts; Bool] : adts
+    isempty(covered) && return Space[ANY]
+    named = space.type isa Union
+    length(covered) == 1 || named || return Space[]
+    variants = [v for data in adts for v in Data.variants(data) if admits(space, v)]
+    isempty(variants) &&
+        return named && !(space.type <: Union{covered...}) ? Space[ANY] : Space[]
     return Space[
         Ctor(variant, Space[ANY for _ in 1:Data.variant_nfields(variant)]) for
         variant in first(variants, limit)

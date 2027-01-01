@@ -76,12 +76,17 @@ full(variant::Type)::Ctor =
 ctor(variant::Type, fields::Vector{Space})::Space =
     any(==(NO_VALUE), fields) ? NO_VALUE : Ctor(variant, fields)
 
+"The `Bool` values that equal no literal in `literals`."
+open_flags(literals::Vector{Lit})::Vector{Lit} =
+    Lit[Lit(flag) for flag in (false, true) if !any(lit -> lit.value == flag, literals)]
+
 """
 `Wild(type, excluded, literals)`, or `NO_VALUE` when `excluded` holds every value of
-`type`.
+`type`, or `type` is `Bool` and `literals` holds `true` and `false`.
 """
 function wild(type::Type, excluded::Vector{Type}, literals::Vector{Lit})::Space
     type === Union{} && return NO_VALUE
+    type === Bool && isempty(open_flags(literals)) && return NO_VALUE
     adts = unique(Type[adt(variant) for variant in excluded])
     complete(adts, type) && issubset(Data.variants(only(adts)), excluded) && return NO_VALUE
     return Wild(type, excluded, literals)
