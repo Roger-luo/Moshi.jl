@@ -295,5 +295,6 @@ pattern is also supported:
 ```julia
 @match message begin
     Message.Move(;y=10, x) => x
+    _ => nothing
 end
 ```

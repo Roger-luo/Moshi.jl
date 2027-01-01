@@ -142,6 +142,7 @@ this as a syntax sugar? So we can instead write the following:
    Expr.Add(Expr.Number(0), x) || Expr.Add(x, Expr.Number(0)) => x
    Expr.Mul(Expr.Number(1), x) || Expr.Mul(x, Expr.Number(1)) => x
    Expr.Add(x, x) => Expr.Mul(Expr.Number(2), x)
+   _ => expr
 end
 ```
 
