@@ -9,6 +9,7 @@ Moshi is the pattern in Chinese （模式）. This package is the refactor of ML
 - more correct pattern language for pattern match with `@match`
 - type-stable algebra data type/tagged union with generics via `@data`
 - traits, derive macro `@derive` from rust
+- `Result` and `Option` types for functions that can fail, in `Moshi.Results`
 
 > [!IMPORTANT]
 >

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "@?",
+    "signature": "@? <expr>",
+    "doc": "@? expr\n\nReturn the value in the `Result` or `Option` that `expr` gives. If it has no value, return it\nfrom the enclosing function, as `?` does in Rust.\n\nAnnotate the return type of the enclosing function. Julia converts the failure to that type.\nIn a closure or a `do` block, the enclosing function is that closure.\n\n```julia\nfunction sum_reciprocals(x::Integer, y::Integer)::Result.Type{Float64,String}\n    return Result.Ok(@?(reciprocal(x)) + @?(reciprocal(y)))\nend\n```"
+  },
+  {
+    "name": "UnwrapError",
+    "signature": "struct UnwrapError <: Exception",
+    "doc": "`unwrap`, `expect` and `unwrap_error` throw this error when `result` is the other variant."
+  },
+  {
+    "name": "expect",
+    "signature": "expect(x::ResultOrOption, message::AbstractString)",
+    "doc": "Return the value in `x`. Throw an `UnwrapError` with `message` if `x` has no value."
+  },
+  {
+    "name": "is_error",
+    "signature": "is_error(x::ResultOrOption) -> Bool",
+    "doc": "Return `true` if `x` is `Result.Err` or `Option.None`."
+  },
+  {
+    "name": "unwrap",
+    "signature": "unwrap(x::ResultOrOption)",
+    "doc": "Return the value in `x`. Throw an `UnwrapError` if `x` has no value."
+  },
+  {
+    "name": "unwrap_error",
+    "signature": "unwrap_error(x::Result.Type)",
+    "doc": "Return the error in `x`. Throw an `UnwrapError` if `x` is `Result.Ok`."
+  },
+  {
+    "name": "unwrap_or",
+    "signature": "unwrap_or(x::ResultOrOption, default)",
+    "doc": "Return the value in `x`, or `default` if `x` has no value."
+  },
+  {
+    "name": "unwrap_or_else",
+    "signature": "unwrap_or_else(f, x::ResultOrOption)",
+    "doc": "Return the value in `x`. If `x` has no value, return `f(err)` for `Result.Err(err)`, or\n`f()` for `Option.None()`."
+  }
+]
