@@ -16,7 +16,7 @@ using Moshi.Results:
     expect,
     @?
 
-function reciprocal(x::Int)::Result.Type{Float64,String}
+function reciprocal(x::Integer)::Result.Type{Float64,String}
     iszero(x) && return Result.Err("division by zero")
     return Result.Ok(1 / x)
 end
@@ -100,12 +100,12 @@ end
 @testset "show" begin
     @test repr(SUCCESS) == "Result.Ok{Float64, String}(0.25)"
     @test repr(FAILURE) == "Result.Err{Float64, String}(\"division by zero\")"
-    @test repr(first_even([1])) == "Option.None{Int64}()"
+    @test repr(first_even([1])) == "Option.None{$Int}()"
 end
 
 @testset "match" begin
     describe(x) = @match x begin
-        Result.Ok(value) => "got $value"
+        Result.Ok(inverse) => "got $inverse"
         Result.Err(err) => "failed: $err"
     end
     @test describe(SUCCESS) == "got 0.25"
@@ -142,20 +142,15 @@ end
     @test unwrap_or_else(_ -> error("not called"), SUCCESS) === 0.25
     @test unwrap_or_else(() -> error("not called"), some) === 2
 
-    message(f) =
-        try
-            f()
-        catch err
-            sprint(showerror, err::UnwrapError)
-        end
-    @test message(() -> unwrap(FAILURE)) ==
-        "UnwrapError: expected a value (got `Result.Err{Float64, String}(\"division by zero\")`)"
-    @test message(() -> unwrap(none)) ==
-        "UnwrapError: expected a value (got `Option.None{Int64}()`)"
-    @test message(() -> expect(FAILURE, "`x` must not be zero")) ==
-        "UnwrapError: `x` must not be zero (got `Result.Err{Float64, String}(\"division by zero\")`)"
-    @test message(() -> unwrap_error(SUCCESS)) ==
-        "UnwrapError: expected an error (got `Result.Ok{Float64, String}(0.25)`)"
+    @test_throws "UnwrapError: expected a value (got `$(repr(FAILURE))`)" unwrap(FAILURE)
+    @test_throws "UnwrapError: expected a value (got `$(repr(none))`)" unwrap(none)
+    @test_throws "UnwrapError: must not be zero (got `$(repr(FAILURE))`)" expect(
+        FAILURE, "must not be zero"
+    )
+    @test_throws "UnwrapError: expected an error (got `$(repr(SUCCESS))`)" unwrap_error(
+        SUCCESS
+    )
+    @test_throws UnwrapError unwrap(FAILURE)
 
     # `None` holds no error
     @test_throws MethodError unwrap_error(none)
@@ -184,15 +179,15 @@ end
 end
 
 "A result whose variants are both `isbits`, so that it needs no allocation."
-function checked_reciprocal(x::Int)::Result.Type{Float64,Int}
+function checked_reciprocal(x::Integer)::Result.Type{Float64,Int}
     iszero(x) && return Result.Err(x)
     return Result.Ok(1 / x)
 end
-function checked_sum(x::Int, y::Int)::Result.Type{Float64,Int}
+function checked_sum(x::Integer, y::Integer)::Result.Type{Float64,Int}
     return Result.Ok(@?(checked_reciprocal(x)) + @?(checked_reciprocal(y)))
 end
-checked_value(x::Int, y::Int) = unwrap_or(checked_sum(x, y), 0.0)
-allocations(x::Int, y::Int) = @allocated checked_value(x, y)
+checked_value(x::Integer, y::Integer) = unwrap_or(checked_sum(x, y), 0.0)
+allocations(x::Integer, y::Integer) = @allocated checked_value(x, y)
 
 @testset "type stability and allocations" begin
     @test (@inferred reciprocal(4)) == SUCCESS

@@ -1,22 +1,21 @@
 @data Result{T,E} begin
-    "The success variant of a [`Result`](@ref). It holds a value of type `T`."
+    "The success variant of a `Result`. It holds a value of type `T`."
     Ok(T)
 
-    "The failure variant of a [`Result`](@ref). It holds an error of type `E`."
+    "The failure variant of a `Result`. It holds an error of type `E`."
     Err(E)
 end
 
 """
     Result.Type{T,E}
 
-The return type of a function that can fail: `Result.Ok(value)` or `Result.Err(err)`.
+The return type of a function that can fail: `Result.Ok(success)` or `Result.Err(err)`.
 
-`Result.Ok(value)` does not know `E`, and `Result.Err(err)` does not know `T`. The unknown
-parameter is `Union{}`. Annotate the return type of the function, and Julia converts the
-result to that type.
+Annotate the return type of the function. Julia converts the result to that type. Before the
+conversion, `E` is `Union{}` in `Result.Ok(success)`, and `T` is `Union{}` in `Result.Err(err)`.
 
 ```julia
-function reciprocal(x::Int)::Result.Type{Float64,String}
+function reciprocal(x::Integer)::Result.Type{Float64,String}
     iszero(x) && return Result.Err("division by zero")
     return Result.Ok(1 / x)
 end
@@ -25,18 +24,18 @@ end
 Result
 
 @data Option{T} begin
-    "The variant of an [`Option`](@ref) with a value of type `T`."
+    "The variant of an `Option` with a value of type `T`."
     Some(T)
 
-    "The variant of an [`Option`](@ref) without a value."
+    "The variant of an `Option` without a value."
     None()
 end
 
 """
     Option.Type{T}
 
-An optional value: `Option.Some(value)` or `Option.None()`. Use it in place of
-[`Result`](@ref) when a failure needs no explanation.
+An optional value: `Option.Some(content)` or `Option.None()`. Use it in place of `Result` when
+a failure needs no explanation.
 """
 Option
 
@@ -49,19 +48,19 @@ end
 @derive Result[Show, Hash]
 @derive Option[Show, Hash]
 
-Result.Ok(value::T) where {T} = Result.Ok{T,Union{}}(value)
+Result.Ok(success::T) where {T} = Result.Ok{T,Union{}}(success)
 Result.Err(err::E) where {E} = Result.Err{Union{},E}(err)
 
 function Base.convert(::Type{Result.Type{T,E}}, x::Result.Type) where {T,E}
     return @match x begin
-        Result.Ok(value) => Result.Ok{T,E}(value)
+        Result.Ok(success) => Result.Ok{T,E}(success)
         Result.Err(err) => Result.Err{T,E}(err)
     end
 end
 
 function Base.convert(::Type{Option.Type{T}}, x::Option.Type) where {T}
     return @match x begin
-        Option.Some(value) => Option.Some{T}(value)
+        Option.Some(content) => Option.Some{T}(content)
         Option.None() => Option.None{T}()
     end
 end
