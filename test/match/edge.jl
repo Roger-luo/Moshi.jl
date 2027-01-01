@@ -88,19 +88,46 @@ end
     end
 end
 
-@testset "literal patterns against missing" begin
-    @test_broken :other == @match missing begin
+@data Cell begin
+    Value(Any)
+end
+
+@testset "a missing comparison does not match" begin
+    @test :other == @match missing begin
         1 => :one
         _ => :other
     end
-    @test_broken :no == @match [missing, 1] begin
+    @test :no == @match [missing, 1] begin
         [1, _] => :one
         _ => :no
     end
-    @test_broken :diff == @match (missing, missing) begin
+    @test :one == @match [1, missing] begin
+        [1, _] => :one
+        _ => :no
+    end
+    @test :diff == @match (missing, missing) begin
         (x, x) => :same
         _ => :diff
     end
+    @test :diff == @match (missing, missing) begin
+        (x, _) && (_, x) => :same
+        _ => :diff
+    end
+    @test :other == @match Cell.Value(missing) begin
+        Cell.Value(0) => :zero
+        _ => :other
+    end
+    @test :missing == @match missing begin
+        1 => :one
+        ::Missing => :missing
+    end
+    ones_in(x) = @match x begin
+        (1, 1) => 2
+        (1, _) || (_, 1) => 1
+        _ => 0
+    end
+    @test Base.return_types(ones_in, (Tuple{Int,Int},)) == [Int]
+    @test ones_in((1, missing)) == 1
 end
 
 @testset "`nothing` as a literal pattern" begin
@@ -128,6 +155,10 @@ struct Point
     y::Int
 end
 
+struct Box{T}
+    value::T
+end
+
 @data Named begin
     struct P
         x::Int
@@ -143,13 +174,37 @@ end
         Named.P(; y=2) => :two
         _ => :other
     end
-    @test_broken 2 == run_expr(:(@match Point(1, 2) begin
+    @test 2 == @match Point(1, 2) begin
         Point(; y) => y
-    end))
-    @test_broken :two == run_expr(:(@match Point(1, 2) begin
+    end
+    @test :two == @match Point(1, 2) begin
         Point(; y=2) => :two
         _ => :other
-    end))
+    end
+    @test :other == @match Point(1, 3) begin
+        Point(; y=2) => :two
+        _ => :other
+    end
+    @test (1, 2) == @match Point(1, 2) begin
+        Point(a; y) => (a, y)
+    end
+    @test 5 == @match Box(5) begin
+        Box(; value) => value
+    end
+    @test :other == @match 1 begin
+        Point(; y) => y
+        _ => :other
+    end
+    err = try
+        run_expr(:(@match Point(1, 2) begin
+            Point(; z) => z
+            _ => :other
+        end))
+    catch err
+        err
+    end
+    @test err isa ErrorException
+    @test occursin("has no field z", err.msg)
 end
 
 @testset "guards with a non-call condition" begin
