@@ -142,3 +142,15 @@ end
     @test !Data.isa_variant(Other.None(), Opt.None)
     @test !Data.isa_variant(1, Other.None)
 end
+
+@data Bounded{T<:Real} begin
+    Empty()
+    Full(T)
+end
+
+@testset "isa_variant on a bounded generic ADT picks one method" begin
+    @test Data.isa_variant(Bounded.Full(1), Bounded.Full)
+    @test !Data.isa_variant(Bounded.Full(1), Bounded.Empty)
+    @test Data.isa_variant(Bounded.Full(1), Bounded.Full{Int})
+    @test !Data.isa_variant(Bounded.Full(1), Bounded.Full{Float64})
+end

@@ -133,10 +133,10 @@ end
         others = [gensym(param) for param in info.params]
         return expr_map(info.storages) do storage::StorageInfo
             return quote
-                # just checking the tag value
+                # just checking the tag value; the bounds keep it more specific than the partial method below
                 $Base.@constprop :aggressive function $Data.isa_variant(
-                    value::Type, variant::$Type{$(storage.parent.name)}
-                )
+                    value::$(info.type_head), variant::$Type{$(storage.parent.name)}
+                ) where {$(info.whereparams...)}
                     data = $Base.getfield(value, :data)
                     return data isa $(storage.name)
                 end
